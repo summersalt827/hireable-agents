@@ -24,6 +24,8 @@ const CATALOGUE = [
 ];
 
 const STORAGE_KEY = "hireable_reports";
+const REVIEWS_KEY = "hireable_reviews";
+const REVIEW_ISSUE_URL = "https://github.com/summersalt827/hireable-agents/issues/new";
 
 function saveReports(reports) {
   try {
@@ -40,6 +42,45 @@ function loadReports() {
   } catch {
     return [];
   }
+}
+
+function loadReviews() {
+  try {
+    const raw = localStorage.getItem(REVIEWS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveReviews(reviews) {
+  try {
+    localStorage.setItem(REVIEWS_KEY, JSON.stringify(reviews.slice(0, 100)));
+  } catch {
+    // Private browsing or storage full.
+  }
+}
+
+function submitReview(input) {
+  const review = {
+    url: input.url.trim(),
+    rating: Number(input.rating),
+    use: (input.use ?? "").trim(),
+    comment: (input.comment ?? "").trim(),
+    at: new Date().toISOString(),
+  };
+  if (!review.url || !(review.rating >= 1 && review.rating <= 5)) {
+    return { ok: false, reason: "A site URL and a rating from 1 to 5 are required." };
+  }
+  const reviews = loadReviews();
+  reviews.unshift(review);
+  saveReviews(reviews);
+  const title = encodeURIComponent(`Review: ${review.url}`);
+  const body = encodeURIComponent(
+    `**Site:** ${review.url}\n**Rating:** ${"★".repeat(review.rating)} (${review.rating}/5)\n**Used it for:** ${review.use || "-"}\n\n${review.comment || ""}\n\n> Submitted from the Hireable Agents review form. Curated reviews land in reviews.json.`
+  );
+  window.open(`${REVIEW_ISSUE_URL}?title=${title}&body=${body}`, "_blank", "noopener");
+  return { ok: true, review };
 }
 
 function newReportId() {
@@ -93,6 +134,78 @@ function networkEntryRefs(network) {
   }
   return refs;
 }
+
+const PLAIN_NAMES = {
+  manifest_read: "这个网站支持 AI 代理访问",
+  cors_open: "别的 AI 可以读取它的信息",
+  manifest_shape: "它公布了完整的代理身份",
+  network_read: "它的 AI 配置文件能正常打开",
+  network_shape: "它真的有 AI 代理在运行",
+  grounded: "它的 AI 不只是聊天，能实际做事",
+  peers_sane: "它说清楚了会跟谁打交道",
+  secrets_clean: "公开文件里没有泄露密钥",
+  https_ok: "连接全程加密",
+  effects_marked: "重要操作会先征求你的同意",
+  consent_labels: "找别的网站帮忙前会先问你",
+};
+
+const PLAIN_MEANING = {
+  manifest_read: {
+    pass: "这个网站声明自己是 AI 代理站点，公开身份文件能读到。",
+    warn: "",
+    fail: "这不是一个 AI 代理站点，或者你输入的地址不对。",
+  },
+  cors_open: {
+    pass: "其他 AI 代理可以读取它的公开信息，能互相协作。",
+    warn: "",
+    fail: "它不允许其他 AI 读取公开信息，别的代理连不上它。",
+  },
+  manifest_shape: {
+    pass: "它公布了完整的代理身份信息（名字、入口、配置文件）。",
+    warn: "",
+    fail: "它的身份信息不完整，代理无法可靠地连接它。",
+  },
+  network_read: {
+    pass: "它的 AI 配置文件能正常打开。",
+    warn: "",
+    fail: "它的 AI 配置文件打不开，可能已下线或地址失效。",
+  },
+  network_shape: {
+    pass: "它真的有 AI 代理在运行，不只是个普通网页。",
+    warn: "",
+    fail: "它的配置里没有 AI 代理，只是个空壳。",
+  },
+  grounded: {
+    pass: "它的 AI 能实际执行操作，不只是陪你聊天。",
+    warn: "",
+    fail: "它的 AI 只会聊天，没有实际做事的能力。",
+  },
+  peers_sane: {
+    pass: "它说清楚了允许谁来访问、会跟谁打交道。",
+    warn: "它对谁都开放，来者不拒——用之前多留个心眼。",
+    fail: "它没有说明会跟谁打交道，边界不清楚。",
+  },
+  secrets_clean: {
+    pass: "公开文件里没有发现泄露的密钥或密码。",
+    warn: "",
+    fail: "它的公开文件里发现了密钥——任何拿到的人都能盗用。",
+  },
+  https_ok: {
+    pass: "所有连接都是加密的。",
+    warn: "",
+    fail: "存在不加密的连接，信息可能被窃听。",
+  },
+  effects_marked: {
+    pass: "执行重要操作前会先征求你的同意。",
+    warn: "部分操作没标注会不会改动东西——可能在你不知情时执行。",
+    fail: "",
+  },
+  consent_labels: {
+    pass: "找别的网站帮忙前会先征求你的同意。",
+    warn: "有些对外调用没配同意提示。",
+    fail: "",
+  },
+};
 
 function checksFor(files) {
   const checks = [];
@@ -291,6 +404,37 @@ function checksFor(files) {
   return checks;
 }
 
+function capabilityCard(files) {
+  const card = { description: null, tags: [], sample_queries: [], actions: [], agents: [], cannot: [] };
+  if (files.manifest) {
+    try {
+      const m = JSON.parse(files.manifest.text);
+      const net = m.networks?.[0];
+      card.description = net?.description ?? null;
+      card.tags = net?.tags ?? [];
+      card.sample_queries = net?.sample_queries ?? [];
+      const actions = m.actions?.agentTools ?? m.actions?.agent_tools ?? [];
+      card.actions = actions.map((a) => (typeof a === "string" ? a : a?.name)).filter(Boolean);
+    } catch { /* shape check already failed */ }
+  }
+  for (const n of files.networks) {
+    if (!n.ok || !n.data) continue;
+    for (const tool of n.data.tools ?? []) {
+      const name = tool?.name;
+      const description = tool?.function?.description;
+      if (typeof name === "string" && (typeof description === "string" || typeof tool?.instructions === "string")) {
+        card.agents.push({ name, description: (description ?? "").slice(0, 200) });
+      }
+    }
+    const text = JSON.stringify(n.data);
+    const hits = text.match(/(cannot|can't|does not|not supported|no tool for)[^."]{0,140}[."]/gi);
+    for (const hit of (hits ?? []).slice(0, 6)) {
+      card.cannot.push(hit.trim());
+    }
+  }
+  return card;
+}
+
 function scoreOf(checks) {
   const total = checks.reduce((s, c) => s + c.weight, 0);
   const got = checks.reduce((s, c) => s + c.weight * (c.status === "pass" ? 1 : c.status === "warn" ? 0.5 : 0), 0);
@@ -358,6 +502,7 @@ async function runTrustCheck(input) {
     took_ms: Date.now() - started,
     score, verdict: verdictOf(score),
     note: "A screening scorecard, not a conformance verdict. The human decides.",
+    capability: capabilityCard(files),
     checks,
   };
   const reports = loadReports();
@@ -396,6 +541,7 @@ export const App = {
       return {
         reports: loadReports().slice(0, 10).map((r) => ({ report_id: r.report_id, url: r.url, checked_at: r.checked_at, score: r.score, verdict: r.verdict })),
         catalogue: CATALOGUE,
+        reviews: loadReviews().slice(0, 10),
       };
     },
     runTrustCheck,
@@ -416,8 +562,31 @@ function statusMark(status) {
 
 function renderReport(report, target) {
   const verdictClass = report.verdict;
+  const localReviews = loadReviews().filter((r) => r.url === report.url);
+  const reviewsHtml = localReviews.length
+    ? `<section class="capability"><h3>你给它的评价</h3>${localReviews
+        .map((r) => `<p>${"★".repeat(r.rating)} (${r.rating}/5) — 用它做：${r.use || "未填写"}${r.comment ? `<br>${r.comment}` : ""}</p>`)
+        .join("")}</section>`
+    : "";
+  const cap = report.capability ?? {};
+  const capSection = cap.description
+    ? `
+    <section class="capability">
+      <h3>它是干什么的（站点自述）</h3>
+      <p>${cap.description}</p>
+      ${cap.tags.length ? `<p class="hint">标签：${cap.tags.join("、")}</p>` : ""}
+      ${cap.agents.length ? `<p class="hint">它自称拥有的 AI 代理：${cap.agents.map((a) => `${a.name}（${a.description}）`).join("；")}</p>` : ""}
+      ${cap.actions.length ? `<p class="hint">它自称能执行的操作：${cap.actions.join("、")}</p>` : ""}
+      ${cap.sample_queries.length ? `<p class="hint">它举例能回答的问题：${cap.sample_queries.slice(0, 3).join("；")}</p>` : ""}
+      ${cap.cannot.length ? `<p class="hint">它自己说不能做的：${cap.cannot.join("；")}</p>` : ""}
+      <p class="hint">⚠️ 以上是站点自己的声明，未经核实——判断「合不合适」时请对照它的实际表现。</p>
+    </section>`
+    : `<p class="hint">没有读到它的身份文件，无法展示它自称的能力。</p>`;
   const checksRows = report.checks
-    .map((c) => `<tr class="${c.status}"><td>${statusMark(c.status)}</td><td>${c.name}</td><td>${c.evidence.map((e) => `${e.note}${e.file ? ` <code>${e.file}</code>` : ""}`).join(" ")}</td></tr>`)
+    .map((c) => {
+      const plain = PLAIN_MEANING[c.id]?.[c.status] ?? "";
+      return `<tr class="${c.status}"><td>${statusMark(c.status)}</td><td><strong>${PLAIN_NAMES[c.id] ?? c.name}</strong><br><small class="tech">${c.name}</small></td><td>${plain}<br><small class="tech">${c.evidence.map((e) => `${e.note}${e.file ? ` <code>${e.file}</code>` : ""}`).join(" ")}</small></td></tr>`;
+    })
     .join("");
   target.innerHTML = `
     <div class="report ${verdictClass}">
@@ -427,8 +596,10 @@ function renderReport(report, target) {
         <span class="report-url">${report.url}</span>
       </div>
       <p class="report-note">${report.note ?? ""}</p>
+      ${reviewsHtml}
+      ${capSection}
       <table class="checks">
-        <thead><tr><th></th><th>Check</th><th>Finding</th></tr></thead>
+        <thead><tr><th></th><th>检查项</th><th>对你意味着什么</th></tr></thead>
         <tbody>${checksRows}</tbody>
       </table>
     </div>`;
@@ -464,6 +635,8 @@ async function runCheckUi(url) {
     const report = await App.page.runTrustCheck(url);
     renderReport(report, target);
     if (status) status.textContent = `Checked in ${Math.round(report.took_ms / 1000)}s. Saved as ${report.report_id}.`;
+    const reviewUrl = document.querySelector("#review-url");
+    if (reviewUrl) reviewUrl.value = report.url;
   } catch (error) {
     if (status) status.textContent = `The check failed: ${error.message}`;
   } finally {
@@ -471,14 +644,54 @@ async function runCheckUi(url) {
   }
 }
 
+function renderCuratedReviews(reviews) {
+  const target = document.querySelector("#curated-reviews");
+  if (!target || !reviews.length) return;
+  target.innerHTML = `<h3>社区评价（人工审核后上架）</h3>${reviews
+    .map((r) => `<p><strong>${r.url}</strong> — ${"★".repeat(r.rating)} (${r.rating}/5)，用它做：${r.use || "未填写"}${r.comment ? `<br>${r.comment}` : ""}</p>`)
+    .join("")}`;
+}
+
+async function loadCuratedReviews() {
+  try {
+    const res = await fetch("./reviews.json");
+    if (res.ok) {
+      const data = await res.json();
+      renderCuratedReviews(data.reviews ?? []);
+    }
+  } catch {
+    // No curated reviews yet: nothing to show.
+  }
+}
+
 if (typeof window !== "undefined" && typeof document !== "undefined") {
   renderCatalogue();
+  loadCuratedReviews();
   const form = document.querySelector("#check-form");
   if (form) {
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const input = document.querySelector("#site-url");
       if (input && input.value) runCheckUi(input.value);
+    });
+  }
+  const reviewForm = document.querySelector("#review-form");
+  if (reviewForm) {
+    reviewForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const status = document.querySelector("#review-status");
+      const result = submitReview({
+        url: document.querySelector("#review-url")?.value ?? "",
+        rating: document.querySelector("#review-rating")?.value ?? "3",
+        use: document.querySelector("#review-use")?.value ?? "",
+        comment: document.querySelector("#review-comment")?.value ?? "",
+      });
+      if (result.ok) {
+        if (status) status.textContent = "已保存到本页，并打开了 GitHub 提交页——发布 issue 后人工审核会上架。";
+        reviewForm.reset();
+      } else if (status) {
+        status.textContent = result.reason;
+      }
     });
   }
 }

@@ -48,6 +48,30 @@ h2 { margin: 0 0 8px; font-size: 1.15rem; }
 
 .hint { color: var(--muted); font-size: .9rem; }
 
+.review-form { display: grid; gap: 6px; max-width: 520px; }
+
+.review-form label { font-size: .9rem; color: var(--muted); margin-top: 6px; }
+
+.review-form input, .review-form select, .review-form textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.review-form button {
+  margin-top: 10px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  background: var(--ns-accent);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+#curated-reviews h3 { font-size: 1rem; margin: 12px 0 4px; }
+
 .check-form { display: flex; gap: 8px; }
 
 .check-form input {
@@ -108,6 +132,16 @@ h2 { margin: 0 0 8px; font-size: 1.15rem; }
 .checks tr.fail td:nth-child(2) { color: #b91c1c; }
 
 .checks code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: .8rem; }
+
+.tech { color: var(--muted); font-size: .8rem; }
+
+.capability {
+  border-left: 3px solid var(--ns-primary);
+  padding-left: 12px;
+  margin: 12px 0;
+}
+
+.capability h3 { margin: 0 0 4px; font-size: 1rem; }
 
 .catalogue { list-style: none; padding: 0; display: grid; gap: 6px; }
 

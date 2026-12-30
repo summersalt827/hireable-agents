@@ -35,6 +35,30 @@
         <ul id="catalogue" class="catalogue"></ul>
       </section>
 
+      <section class="card" aria-labelledby="review-heading">
+        <h2 id="review-heading">用过它？加一条人工评价</h2>
+        <p class="hint">评价会公开提交到 GitHub（人工审核后上架展示），并同时保存在你本页的浏览器里。</p>
+        <form id="review-form" class="review-form">
+          <label for="review-url">站点地址</label>
+          <input id="review-url" type="url" required placeholder="https://an-agentic-site.example/">
+          <label for="review-rating">你的评分</label>
+          <select id="review-rating">
+            <option value="5">5 — 值得用</option>
+            <option value="4">4 — 还不错</option>
+            <option value="3" selected>3 — 一般</option>
+            <option value="2">2 — 不推荐</option>
+            <option value="1">1 — 别用</option>
+          </select>
+          <label for="review-use">你用它做什么</label>
+          <input id="review-use" type="text" maxlength="80" placeholder="例如：让我的代理查询仓库风险">
+          <label for="review-comment">评价内容</label>
+          <textarea id="review-comment" rows="3" maxlength="500" placeholder="好用吗？哪里踩坑了？它自称的能力兑现了吗？"></textarea>
+          <button type="submit" id="review-button">提交评价</button>
+        </form>
+        <p id="review-status" role="status" class="status"></p>
+        <div id="curated-reviews"></div>
+      </section>
+
       <section class="card" aria-labelledby="method-heading">
         <h2 id="method-heading">What the scorecard checks</h2>
         <table class="method">
