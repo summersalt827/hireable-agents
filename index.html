@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hireable Agents — trust checks for agentic websites</title>
+    <meta name="description" content="Evidence-cited hireability scorecards for open agentic websites: should your agent connect to this site?">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="assistant.css">
+    <script type="module" src="script.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header class="hero">
+      <h1>Hireable Agents</h1>
+      <p class="tagline">Evidence-cited trust checks for the open agentic web.<br>
+      Paste any agentic site's address: you get a scorecard, a verdict, and the file and field behind every finding. <strong>Your agent hires — you decide.</strong></p>
+    </header>
+
+    <main>
+      <section class="card checker" aria-labelledby="checker-heading">
+        <h2 id="checker-heading">Check a site</h2>
+        <form id="check-form" class="check-form">
+          <label class="sr-only" for="site-url">Site URL</label>
+          <input id="site-url" type="url" required placeholder="https://an-agentic-site.example/" autocomplete="off">
+          <button type="submit" id="check-button">Check</button>
+        </form>
+        <p id="check-status" role="status" class="status"></p>
+        <div id="report"></div>
+      </section>
+
+      <section class="card" aria-labelledby="catalogue-heading">
+        <h2 id="catalogue-heading">Try it on real agentic sites</h2>
+        <p class="hint">Public sites from the official Open Agentic Web directory. Click one to run a check.</p>
+        <ul id="catalogue" class="catalogue"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="method-heading">
+        <h2 id="method-heading">What the scorecard checks</h2>
+        <table class="method">
+          <thead>
+            <tr><th>Check</th><th>Why it matters for hiring</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Manifest readable</td><td>An agent site publishes agent-manifest.json at its base.</td></tr>
+            <tr><td>Open to other agents (CORS)</td><td>Other sites can read its public files — otherwise interop fails.</td></tr>
+            <tr><td>Manifest declares networks</td><td>name, front_man and hocon are present and complete.</td></tr>
+            <tr><td>Network file readable</td><td>Its network definition actually answers.</td></tr>
+            <tr><td>Network has agents</td><td>The network defines at least one agent.</td></tr>
+            <tr><td>Grounded capability</td><td>Its agents can act on real data or functions, not just chat.</td></tr>
+            <tr><td>Peer policy stated</td><td>It says who may call it and who it may call.</td></tr>
+            <tr><td>No keys in public files</td><td>No API keys, tokens or private keys leaked in public files.</td></tr>
+            <tr><td>HTTPS only</td><td>No plaintext downgrades anywhere in the chain.</td></tr>
+            <tr><td>Action effects marked</td><td>Writes are declared, so visitors can be asked first.</td></tr>
+            <tr><td>Partner consent labels</td><td>Every partner call has a consent-card label.</td></tr>
+          </tbody>
+        </table>
+        <p class="hint">A scorecard is a screening aid, <strong>not</strong> a conformance verdict — passing the Open Agentic Web spec checks is not the same as being trustworthy. The human decides.</p>
+      </section>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask Hireable Agents</h2>
+        <p>Check a site, compare reports and get plain-language explanations of every finding.</p>
+        <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Built for the Open Agentic Web Challenge. Checker runs entirely in your browser; no server, no tracking. Source on GitHub.</p>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "hireable_trust",
+      "front_man": "trust_assistant",
+      "aliases": [
+        "hireable_trust",
+        "trust_assistant"
+      ],
+      "url": "hireable_trust"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

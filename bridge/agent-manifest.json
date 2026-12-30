@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "hireable_trust"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

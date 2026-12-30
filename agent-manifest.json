@@ -1,0 +1,79 @@
+{
+  "brand": "Hireable Agents",
+  "networks": [
+    {
+      "name": "hireable_trust",
+      "front_man": "trust_assistant",
+      "hocon": "./hireable_trust.network.json",
+      "description": "Evidence-cited hireability scorecards for agentic websites: check a site, compare reports, get plain-language explanations.",
+      "tags": [
+        "agentified-website",
+        "trust",
+        "evaluation"
+      ],
+      "sample_queries": [
+        "Check https://shutdown-clerk.pages.dev/ and tell me whether my agent should connect to it.",
+        "What does the latest saved report say about https://agent-atlas-phi.vercel.app/?",
+        "Explain the report for shutdown-clerk.pages.dev in plain language.",
+        "Can you book a flight for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "hireable_trust",
+    "front_man": "trust_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#7C3AED"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "hireable_trust",
+        "front_man": "trust_assistant",
+        "aliases": [
+          "hireable_trust",
+          "trust_assistant"
+        ],
+        "url": "hireable_trust"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "check_agent_site",
+      "explain_report",
+      "get_hireability_state"
+    ]
+  }
+}
