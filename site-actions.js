@@ -62,7 +62,7 @@ class SiteActions {
     return {
       name: "get_hireability_state",
       description:
-        "Read the saved reports from checks run on this page, the visitor's own human reviews, and the catalogue of known public agentic websites. Call it before answering about past checks or the visitor's own reviews, and to list sites the visitor can check. Read-only.",
+        "Read the saved reports from checks run on this page, the visitor.s own private notes, and the catalogue of known public agentic websites. Call it before answering about past checks or the visitor's own reviews, and to list sites the visitor can check. Read-only.",
       effect: "read",
       inputSchema: {
         type: "object",

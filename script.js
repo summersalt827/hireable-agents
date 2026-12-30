@@ -36,7 +36,7 @@ const CATALOGUE = [
 
 const STORAGE_KEY = "hireable_reports";
 const REVIEWS_KEY = "hireable_reviews";
-const REVIEW_ISSUE_URL = "https://github.com/summersalt827/hireable-agents/issues/new";
+
 
 function saveReports(reports) {
   try {
@@ -92,7 +92,7 @@ function submitReview(input) {
   if (!(overall >= 1 && overall <= 5)) {
     return { ok: false, reason: "An overall rating from 1 to 5 is required." };
   }
-  const review = {
+  const note = {
     url: input.url.trim(),
     ratings,
     overall,
@@ -100,19 +100,13 @@ function submitReview(input) {
     comment: (input.comment ?? "").trim(),
     at: new Date().toISOString(),
   };
-  if (!review.url) {
+  if (!note.url) {
     return { ok: false, reason: "A site URL is required." };
   }
-  const reviews = loadReviews();
-  reviews.unshift(review);
-  saveReviews(reviews);
-  const dimLines = REVIEW_DIMS.map((d) => `- ${d.label}: ${ratings[d.id]}/5`).join("\n");
-  const title = encodeURIComponent(`Review: ${review.url}`);
-  const body = encodeURIComponent(
-    `**Site:** ${review.url}\n**Overall:** ${overall}/5\n\n${dimLines}\n\n**Used it for:** ${review.use || "-"}\n\n${review.comment || ""}\n\n> Submitted from the Hireable Agents review form. Curated reviews land in reviews.json.`
-  );
-  window.open(`${REVIEW_ISSUE_URL}?title=${title}&body=${body}`, "_blank", "noopener");
-  return { ok: true, review };
+  const notes = loadReviews();
+  notes.unshift(note);
+  saveReviews(notes);
+  return { ok: true, review: note };
 }
 
 function newReportId() {
@@ -627,7 +621,7 @@ function renderReport(report, target) {
   const counts = `${fails.length} failed · ${warns.length} warning`;
   const localReviews = loadReviews().filter((r) => r.url === report.url);
   const reviewsHtml = localReviews.length
-    ? `<section class="capability"><h3>Your reviews</h3>${localReviews
+    ? `<section class="capability"><h3>Your notes</h3>${localReviews
         .map((r) => `<p><strong>${escapeHtml(r.overall)}/5 overall</strong> — used it for: ${escapeHtml(r.use || "not stated")}${r.ratings ? ` · delivered ${escapeHtml(r.ratings.delivered)}/5 · usable ${escapeHtml(r.ratings.usable)}/5 · transparent ${escapeHtml(r.ratings.transparent)}/5 · asked-first ${escapeHtml(r.ratings.safe)}/5` : ""}${r.comment ? `<br>${escapeHtml(r.comment)}` : ""}</p>`)
         .join("")}</section>`
     : "";
@@ -712,24 +706,16 @@ async function runCheckUi(url) {
   }
 }
 
-function renderCuratedReviews(reviews) {
-  const target = document.querySelector("#curated-reviews");
-  if (!target || !reviews.length) return;
-  target.innerHTML = `<h3>Community reviews (curated)</h3>${reviews
+function renderSavedNotes(notes) {
+  const target = document.querySelector("#saved-notes");
+  if (!target || !notes.length) return;
+  target.innerHTML = `<h3>Your saved notes</h3>${notes
     .map((r) => `<p><strong>${escapeHtml(r.url)}</strong> — ${escapeHtml(r.overall)}/5 overall, used it for: ${escapeHtml(r.use || "not stated")}${r.ratings ? ` · delivered ${escapeHtml(r.ratings.delivered)}/5 · usable ${escapeHtml(r.ratings.usable)}/5 · transparent ${escapeHtml(r.ratings.transparent)}/5 · asked-first ${escapeHtml(r.ratings.safe)}/5` : ""}${r.comment ? `<br>${escapeHtml(r.comment)}` : ""}</p>`)
     .join("")}`;
 }
 
-async function loadCuratedReviews() {
-  try {
-    const res = await fetch("./reviews.json");
-    if (res.ok) {
-      const data = await res.json();
-      renderCuratedReviews(data.reviews ?? []);
-    }
-  } catch {
-    // No curated reviews yet: nothing to show.
-  }
+function loadSavedNotes() {
+  renderSavedNotes(loadReviews());
 }
 
 function wireChips() {
@@ -760,7 +746,7 @@ function wireTabs() {
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {
   renderCatalogue();
-  loadCuratedReviews();
+  loadSavedNotes();
   wireTabs();
   wireChips();
   const form = document.querySelector("#check-form");
@@ -789,7 +775,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         comment: document.querySelector("#review-comment")?.value ?? "",
       });
       if (result.ok) {
-        if (status) status.textContent = "Saved in this browser, and a pre-filled GitHub issue opened for public submission. Curated reviews land in reviews.json.";
+        if (status) status.textContent = "Saved in this browser only. Nothing leaves your device.";
         reviewForm.reset();
       } else if (status) {
         status.textContent = result.reason;

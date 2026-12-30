@@ -48,7 +48,7 @@
 
       <nav class="tabs" aria-label="Sections">
         <button type="button" class="tab active" data-tab="try">Try real sites</button>
-        <button type="button" class="tab" data-tab="reviews">Human reviews</button>
+        <button type="button" class="tab" data-tab="reviews">My notes</button>
         <button type="button" class="tab" data-tab="method">What it checks</button>
         <button type="button" class="tab" data-tab="builder">About the builder</button>
       </nav>
@@ -60,8 +60,8 @@
       </section>
 
       <section id="tab-reviews" class="card tab-panel hidden" aria-labelledby="review-heading">
-        <h2 id="review-heading">Used it? Add a human review</h2>
-        <p class="hint">Your review opens a pre-filled GitHub issue for public submission (curated into reviews.json) and is saved in this browser right away.</p>
+        <h2 id="review-heading">My notes on this site</h2>
+        <p class="hint">Private notes, saved in this browser only — nothing leaves your device.</p>
         <form id="review-form" class="review-form">
           <label for="review-url">Site URL</label>
           <input id="review-url" type="url" required placeholder="https://an-agentic-site.example/">
@@ -77,10 +77,10 @@
           <input id="review-use" type="text" maxlength="80" placeholder="e.g. had my agent look up repository risks">
           <label for="review-comment">Comment</label>
           <textarea id="review-comment" rows="3" maxlength="500" placeholder="Did it work? Where did it break? Did it deliver what it declared?"></textarea>
-          <button type="submit" id="review-button">Submit review</button>
+          <button type="submit" id="review-button">Save note</button>
         </form>
         <p id="review-status" role="status" class="status"></p>
-        <div id="curated-reviews"></div>
+        <div id="saved-notes"></div>
       </section>
 
       <section id="tab-method" class="card tab-panel hidden" aria-labelledby="method-heading">
