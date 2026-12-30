@@ -32,15 +32,15 @@
           <p class="hint">Sample output (a real run against Shutdown Clerk):</p>
           <div class="report-head">
             <span class="verdict verdict-hireable">hireable</span>
-            <span class="score">89/100</span>
-            <span class="counts">0 failed · 2 warnings</span>
+            <span class="score">98/100</span>
+            <span class="counts">0 failed · 1 warning</span>
             <span class="report-url">shutdown-clerk.pages.dev</span>
           </div>
           <table class="checks">
             <tbody>
               <tr class="pass"><td>✓ <span class="mark-label">pass</span></td><td><strong>It really runs agents</strong></td><td>It really runs AI agents, not just a plain webpage. <small class="tech">network.tools</small></td></tr>
               <tr class="pass"><td>✓ <span class="mark-label">pass</span></td><td><strong>No keys leaked in public files</strong></td><td>No leaked keys or passwords in its public files. <small class="tech">agent-manifest.json</small></td></tr>
-              <tr class="warn"><td>⚠ <span class="mark-label">warn</span></td><td><strong>It states who it deals with</strong></td><td>Its peer policy is open — extra care before you connect. <small class="tech">peer_policy.mode</small></td></tr>
+              <tr class="warn"><td>⚠ <span class="mark-label">warn</span></td><td><strong>It asks before important actions</strong></td><td>Some actions do not declare whether they change things — they may run without your knowledge. <small class="tech">actions.effects</small></td></tr>
             </tbody>
           </table>
         </div>

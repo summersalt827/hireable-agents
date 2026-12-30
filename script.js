@@ -143,10 +143,6 @@ async function fetchText(url) {
   return { res, text, finalUrl: res.url || url };
 }
 
-function corsOf(res) {
-  return res.headers.get("access-control-allow-origin");
-}
-
 function finding(status, note, file, field) {
   return { status, note, file, field };
 }
@@ -246,18 +242,19 @@ function checksFor(files) {
       : [finding("fail", "No agent-manifest.json found at the site base. Not an agentic website, or the address is wrong.", null, null)],
   });
 
-  const manifestCorsOk = Boolean(manifest?.cors);
-  const netsCorsMissing = networks.filter((n) => n.ok && !n.cors);
+  // A cross-origin fetch that resolves is itself the proof CORS allowed the read:
+  // the ACAO header is not exposed to cross-origin scripts, so it cannot be read
+  // directly. A fetch that throws cross-origin means CORS blocked it.
+  const manifestReadOk = Boolean(manifest);
+  const netsCorsBlocked = networks.filter((n) => n.corsBlocked);
   checks.push({
     id: "cors_open", name: "Open to other agents (CORS)", weight: 10,
-    status: manifestCorsOk && netsCorsMissing.length === 0 ? "pass" : "fail",
+    status: manifestReadOk && netsCorsBlocked.length === 0 ? "pass" : "fail",
     evidence: [
-      ...(manifest
-        ? manifest.cors
-          ? [finding("pass", `agent-manifest.json sends Access-Control-Allow-Origin: ${manifest.cors}, so other sites can read it.`, "agent-manifest.json", "Access-Control-Allow-Origin")]
-          : [finding("fail", "agent-manifest.json sends no Access-Control-Allow-Origin header, so other agent sites cannot read it.", "agent-manifest.json", "Access-Control-Allow-Origin")]
-        : [finding("fail", "Not checked: no manifest.", null, null)]),
-      ...netsCorsMissing.map((n) => finding("fail", "The network file sends no Access-Control-Allow-Origin header, so other sites cannot read it either.", n.url, "Access-Control-Allow-Origin")),
+      ...(manifestReadOk
+        ? [finding("pass", "agent-manifest.json was read by this page from another origin (readable cross-origin, CORS allowed).", "agent-manifest.json", null)]
+        : [finding("fail", "Not checked: no manifest was read.", null, null)]),
+      ...netsCorsBlocked.map((n) => finding("fail", "The network file could not be read from another origin (CORS not allowed).", n.url, null)),
     ],
   });
 
@@ -288,8 +285,10 @@ function checksFor(files) {
     id: "network_read", name: "Network file readable", weight: 15,
     status: manifest && networks.length > 0 && networks.every((n) => n.ok) ? "pass" : "fail",
     evidence: networks.map((n) => n.ok
-      ? finding("pass", `${n.url} answered (${n.cors ? "CORS " + n.cors : "no CORS header"}).`, n.url, null)
-      : finding("fail", `${n.url} could not be read: ${n.error ?? "not found"}.`, n.url, null)),
+      ? finding("pass", `${n.url} was read by this page (readable cross-origin).`, n.url, null)
+      : n.corsBlocked
+        ? finding("fail", `${n.url} could not be read from another origin (CORS not allowed).`, n.url, null)
+        : finding("fail", `${n.url} could not be read: ${n.error ?? "not found"}.`, n.url, null)),
   });
 
   checks.push({
@@ -518,7 +517,7 @@ async function runTrustCheck(input) {
     const manifestUrl = new URL("agent-manifest.json", base).href;
     try {
       const { res, text, finalUrl } = await fetchText(manifestUrl);
-      files.manifest = { url: manifestUrl, finalUrl, cors: corsOf(res), status: res.status, text };
+      files.manifest = { url: manifestUrl, finalUrl, status: res.status, text };
       break;
     } catch {
       // try the next candidate base
@@ -537,14 +536,15 @@ async function runTrustCheck(input) {
         const { res, text, finalUrl } = await fetchText(netUrl);
         let data = null;
         try { data = JSON.parse(text); } catch { data = null; }
-        files.networks.push({ url: netUrl, finalUrl, ok: res.status === 200, cors: corsOf(res), text, data });
+        files.networks.push({ url: netUrl, finalUrl, ok: res.status === 200, corsBlocked: false, text, data });
       } catch (e) {
-        files.networks.push({ url: netUrl, finalUrl: netUrl, ok: false, error: String(e) });
+        // A fetch that throws cross-origin means CORS did not allow the read.
+        files.networks.push({ url: netUrl, finalUrl: netUrl, ok: false, corsBlocked: /Failed to fetch|TypeError/i.test(String(e)), error: String(e) });
       }
     }
     try {
       const { res, text } = await fetchText(new URL("links.json", base).href);
-      files.links = { url: new URL("links.json", base).href, cors: corsOf(res), text: res.status === 200 ? text : null };
+      files.links = { url: new URL("links.json", base).href, text: res.status === 200 ? text : null };
     } catch {
       files.links = null;
     }
@@ -618,7 +618,7 @@ function renderReport(report, target) {
   const verdictClass = report.verdict;
   const fails = report.checks.filter((c) => c.status === "fail");
   const warns = report.checks.filter((c) => c.status === "warn");
-  const counts = `${fails.length} failed · ${warns.length} warning`;
+  const counts = `${fails.length} failed · ${warns.length} warning${warns.length === 1 ? "" : "s"}`;
   const localReviews = loadReviews().filter((r) => r.url === report.url);
   const reviewsHtml = localReviews.length
     ? `<section class="capability"><h3>Your notes</h3>${localReviews
