@@ -35,6 +35,7 @@ const CATALOGUE = [
 ];
 
 const STORAGE_KEY = "hireable_reports";
+const CHECKER_VERSION = "0.1.0";
 const REVIEWS_KEY = "hireable_reviews";
 
 
@@ -554,6 +555,7 @@ async function runTrustCheck(input) {
   const report = {
     report_id: newReportId(), url, checked_at: new Date().toISOString(),
     took_ms: Date.now() - started,
+    checker_version: CHECKER_VERSION,
     score, verdict: verdictOf(score),
     note: "A screening scorecard, not a conformance verdict. The human decides.",
     capability: capabilityCard(files),

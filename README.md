@@ -5,6 +5,17 @@ address and get a hireability scorecard: a score out of 100, a verdict
 (`hireable` / `review` / `avoid`), and the file and field behind every finding.
 
 Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/).
+MIT licensed.
+
+## Who it's for
+
+- **Before you connect**: you are building or running an agent that may call
+  another agentic site, and you want evidence before you let it.
+- **Before you publish**: you run an agentic site and want to see what a
+  visitor's checker sees, and what to fix before you share it.
+
+The checker is the free entry point. A scorecard is a screening aid, not a
+conformance verdict — the human decides.
 
 ## What it checks
 
