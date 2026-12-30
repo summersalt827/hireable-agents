@@ -3,14 +3,25 @@
 // site.js (assistant mount), by the same URL the page loads it from.
 
 const SECRET_PATTERNS = [
-  { name: "Anthropic key", re: /sk-[A-Za-z0-9]{20,}/ },
+  { name: "Anthropic key", re: /sk-ant-[A-Za-z0-9_-]{20,}/ },
+  { name: "Anthropic legacy key", re: /sk-[A-Za-z0-9]{20,}/ },
   { name: "GitHub classic token", re: /ghp_[A-Za-z0-9]{20,}/ },
   { name: "GitHub fine-grained token", re: /github_pat_[A-Za-z0-9_]{20,}/ },
   { name: "AWS access key", re: /AKIA[0-9A-Z]{16}/ },
+  { name: "Google API key", re: /AIza[0-9A-Za-z_-]{35}/ },
   { name: "Slack token", re: /xox[baprs]-[A-Za-z0-9-]+/ },
   { name: "Private key block", re: /-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----/ },
   { name: "Bearer authorization", re: /"authorization"\s*:\s*"Bearer [A-Za-z0-9._-]+"/i },
 ];
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
 
 const CATALOGUE = [
   { name: "Shutdown Clerk", url: "https://shutdown-clerk.pages.dev/", note: "Breaks down GitHub repo risk with file:line evidence." },
@@ -61,23 +72,44 @@ function saveReviews(reviews) {
   }
 }
 
+const REVIEW_DIMS = [
+  { id: "delivered", label: "Did it do what it declared?" },
+  { id: "usable", label: "Easy to connect and use?" },
+  { id: "transparent", label: "Clear about what it does and can't do?" },
+  { id: "safe", label: "Asked before it acted?" },
+];
+
 function submitReview(input) {
+  const ratings = {};
+  for (const dim of REVIEW_DIMS) {
+    const value = Number(input.ratings?.[dim.id]);
+    if (!(value >= 1 && value <= 5)) {
+      return { ok: false, reason: `A rating from 1 to 5 is required for "${dim.label}"` };
+    }
+    ratings[dim.id] = value;
+  }
+  const overall = Number(input.overall);
+  if (!(overall >= 1 && overall <= 5)) {
+    return { ok: false, reason: "An overall rating from 1 to 5 is required." };
+  }
   const review = {
     url: input.url.trim(),
-    rating: Number(input.rating),
+    ratings,
+    overall,
     use: (input.use ?? "").trim(),
     comment: (input.comment ?? "").trim(),
     at: new Date().toISOString(),
   };
-  if (!review.url || !(review.rating >= 1 && review.rating <= 5)) {
-    return { ok: false, reason: "A site URL and a rating from 1 to 5 are required." };
+  if (!review.url) {
+    return { ok: false, reason: "A site URL is required." };
   }
   const reviews = loadReviews();
   reviews.unshift(review);
   saveReviews(reviews);
+  const dimLines = REVIEW_DIMS.map((d) => `- ${d.label}: ${ratings[d.id]}/5`).join("\n");
   const title = encodeURIComponent(`Review: ${review.url}`);
   const body = encodeURIComponent(
-    `**Site:** ${review.url}\n**Rating:** ${"★".repeat(review.rating)} (${review.rating}/5)\n**Used it for:** ${review.use || "-"}\n\n${review.comment || ""}\n\n> Submitted from the Hireable Agents review form. Curated reviews land in reviews.json.`
+    `**Site:** ${review.url}\n**Overall:** ${overall}/5\n\n${dimLines}\n\n**Used it for:** ${review.use || "-"}\n\n${review.comment || ""}\n\n> Submitted from the Hireable Agents review form. Curated reviews land in reviews.json.`
   );
   window.open(`${REVIEW_ISSUE_URL}?title=${title}&body=${body}`, "_blank", "noopener");
   return { ok: true, review };
@@ -99,13 +131,14 @@ function siteBaseCandidates(input) {
   }
   u.hash = "";
   u.search = "";
-  const segs = u.pathname.split("/").filter(Boolean);
+  const path = u.pathname.endsWith("/") ? u.pathname : `${u.pathname}/`;
+  const segs = path.split("/").filter(Boolean);
   const last = segs[segs.length - 1] ?? "";
-  const asFolder = new URL(u.origin + "/" + segs.join("/") + "/");
+  const asFolder = new URL(path, u.origin);
   const candidates = [asFolder];
   if (last && !last.includes(".")) {
-    const parent = new URL(u.origin + "/" + segs.slice(0, -1).join("/") + "/");
-    candidates.unshift(parent);
+    const parentPath = "/" + segs.slice(0, -1).join("/") + (segs.length > 1 ? "/" : "");
+    candidates.unshift(new URL(parentPath, u.origin));
   }
   return candidates;
 }
@@ -113,7 +146,7 @@ function siteBaseCandidates(input) {
 async function fetchText(url) {
   const res = await fetch(url, { redirect: "follow" });
   const text = await res.text();
-  return { res, text };
+  return { res, text, finalUrl: res.url || url };
 }
 
 function corsOf(res) {
@@ -136,73 +169,73 @@ function networkEntryRefs(network) {
 }
 
 const PLAIN_NAMES = {
-  manifest_read: "这个网站支持 AI 代理访问",
-  cors_open: "别的 AI 可以读取它的信息",
-  manifest_shape: "它公布了完整的代理身份",
-  network_read: "它的 AI 配置文件能正常打开",
-  network_shape: "它真的有 AI 代理在运行",
-  grounded: "它的 AI 不只是聊天，能实际做事",
-  peers_sane: "它说清楚了会跟谁打交道",
-  secrets_clean: "公开文件里没有泄露密钥",
-  https_ok: "连接全程加密",
-  effects_marked: "重要操作会先征求你的同意",
-  consent_labels: "找别的网站帮忙前会先问你",
+  manifest_read: "It speaks the agent protocol",
+  cors_open: "Other AIs can read its files",
+  manifest_shape: "It publishes a complete identity",
+  network_read: "Its agent definition loads",
+  network_shape: "It really runs agents",
+  grounded: "Its AI can act, not just chat",
+  peers_sane: "It states who it deals with",
+  secrets_clean: "No keys leaked in public files",
+  https_ok: "Connections are encrypted",
+  effects_marked: "It asks before important actions",
+  consent_labels: "It asks before calling other sites",
 };
 
 const PLAIN_MEANING = {
   manifest_read: {
-    pass: "这个网站声明自己是 AI 代理站点，公开身份文件能读到。",
+    pass: "This site declares itself an agentic website, and its public identity file answers.",
     warn: "",
-    fail: "这不是一个 AI 代理站点，或者你输入的地址不对。",
+    fail: "This is not an agentic website, or the address is wrong.",
   },
   cors_open: {
-    pass: "其他 AI 代理可以读取它的公开信息，能互相协作。",
+    pass: "Other AI agents can read its public files, so they can work together.",
     warn: "",
-    fail: "它不允许其他 AI 读取公开信息，别的代理连不上它。",
+    fail: "It blocks other AIs from reading its public files, so no other agent can connect to it.",
   },
   manifest_shape: {
-    pass: "它公布了完整的代理身份信息（名字、入口、配置文件）。",
+    pass: "It publishes a complete identity: name, entry agent and configuration file.",
     warn: "",
-    fail: "它的身份信息不完整，代理无法可靠地连接它。",
+    fail: "Its identity is incomplete, so agents cannot connect to it reliably.",
   },
   network_read: {
-    pass: "它的 AI 配置文件能正常打开。",
+    pass: "Its agent definition loads normally.",
     warn: "",
-    fail: "它的 AI 配置文件打不开，可能已下线或地址失效。",
+    fail: "Its agent definition does not load — the site may be down or moved.",
   },
   network_shape: {
-    pass: "它真的有 AI 代理在运行，不只是个普通网页。",
+    pass: "It really runs AI agents, not just a plain webpage.",
     warn: "",
-    fail: "它的配置里没有 AI 代理，只是个空壳。",
+    fail: "Its configuration defines no agents — an empty shell.",
   },
   grounded: {
-    pass: "它的 AI 能实际执行操作，不只是陪你聊天。",
+    pass: "Its AI can actually do things, not just chat.",
     warn: "",
-    fail: "它的 AI 只会聊天，没有实际做事的能力。",
+    fail: "Its AI only chats; it has no real capabilities to act on data.",
   },
   peers_sane: {
-    pass: "它说清楚了允许谁来访问、会跟谁打交道。",
-    warn: "它对谁都开放，来者不拒——用之前多留个心眼。",
-    fail: "它没有说明会跟谁打交道，边界不清楚。",
+    pass: "It states clearly who may call it and who it may call.",
+    warn: "It is open to anyone by default — extra care before you connect.",
+    fail: "It does not state who it deals with; its boundaries are unclear.",
   },
   secrets_clean: {
-    pass: "公开文件里没有发现泄露的密钥或密码。",
+    pass: "No leaked keys or passwords in its public files.",
     warn: "",
-    fail: "它的公开文件里发现了密钥——任何拿到的人都能盗用。",
+    fail: "Keys were found in its public files — anyone who grabs them can misuse them.",
   },
   https_ok: {
-    pass: "所有连接都是加密的。",
+    pass: "Every connection in the chain is encrypted.",
     warn: "",
-    fail: "存在不加密的连接，信息可能被窃听。",
+    fail: "Some connections are not encrypted; traffic could be snooped.",
   },
   effects_marked: {
-    pass: "执行重要操作前会先征求你的同意。",
-    warn: "部分操作没标注会不会改动东西——可能在你不知情时执行。",
+    pass: "It asks for your consent before important actions.",
+    warn: "Some actions do not declare whether they change things — they may run without your knowledge.",
     fail: "",
   },
   consent_labels: {
-    pass: "找别的网站帮忙前会先征求你的同意。",
-    warn: "有些对外调用没配同意提示。",
+    pass: "It asks you before calling other websites.",
+    warn: "Some outbound calls have no consent prompt.",
     fail: "",
   },
 };
@@ -219,14 +252,19 @@ function checksFor(files) {
       : [finding("fail", "No agent-manifest.json found at the site base. Not an agentic website, or the address is wrong.", null, null)],
   });
 
+  const manifestCorsOk = Boolean(manifest?.cors);
+  const netsCorsMissing = networks.filter((n) => n.ok && !n.cors);
   checks.push({
     id: "cors_open", name: "Open to other agents (CORS)", weight: 10,
-    status: manifest && manifest.cors ? "pass" : "fail",
-    evidence: manifest
-      ? manifest.cors
-        ? [finding("pass", `Access-Control-Allow-Origin: ${manifest.cors}. Other sites can read its public files.`, "agent-manifest.json", "Access-Control-Allow-Origin")]
-        : [finding("fail", "The manifest sends no Access-Control-Allow-Origin header, so other agent sites cannot read it.", "agent-manifest.json", "Access-Control-Allow-Origin")]
-      : [finding("fail", "Not checked: no manifest.", null, null)],
+    status: manifestCorsOk && netsCorsMissing.length === 0 ? "pass" : "fail",
+    evidence: [
+      ...(manifest
+        ? manifest.cors
+          ? [finding("pass", `agent-manifest.json sends Access-Control-Allow-Origin: ${manifest.cors}, so other sites can read it.`, "agent-manifest.json", "Access-Control-Allow-Origin")]
+          : [finding("fail", "agent-manifest.json sends no Access-Control-Allow-Origin header, so other agent sites cannot read it.", "agent-manifest.json", "Access-Control-Allow-Origin")]
+        : [finding("fail", "Not checked: no manifest.", null, null)]),
+      ...netsCorsMissing.map((n) => finding("fail", "The network file sends no Access-Control-Allow-Origin header, so other sites cannot read it either.", n.url, "Access-Control-Allow-Origin")),
+    ],
   });
 
   let shapeOk = false;
@@ -286,9 +324,16 @@ function checksFor(files) {
     for (const n of networks) {
       if (n.ok) {
         const refs = networkEntryRefs(n.data ?? {});
-        if (refs.some((r) => /^website_|^action:|^site_action|^\/mcp|mcp\.|\/mcp$|^https?:\/\//.test(r))) {
+        const siteActions = refs.filter((r) => /^website_|^action:|^site_action/.test(r));
+        const mcp = refs.filter((r) => /^\/mcp|\/mcp\/|mcp\.|\/mcp$/.test(r));
+        if (siteActions.length > 0) {
           grounded = true;
-          groundedNote = "An agent lists site actions, MCP or partner tools.";
+          groundedNote = `An agent lists ${siteActions.length} site action(s).`;
+          break;
+        }
+        if (mcp.length > 0) {
+          grounded = true;
+          groundedNote = "An agent lists an MCP server.";
           break;
         }
       }
@@ -323,6 +368,7 @@ function checksFor(files) {
     evidence: [finding(peersStatus, peersNote, "agent-manifest.json", "allowed_peers / peer_policy")],
   });
 
+  const anyFilesRead = Boolean(manifest || networks.length > 0 || links);
   const secretHits = [];
   for (const [file, text] of [["agent-manifest.json", manifest?.text], ...networks.map((n) => [n.url, n.text]), ["links.json", links?.text]]) {
     if (!text) continue;
@@ -332,28 +378,40 @@ function checksFor(files) {
   }
   checks.push({
     id: "secrets_clean", name: "No keys in public files", weight: 15,
-    status: secretHits.length === 0 ? "pass" : "fail",
-    evidence: secretHits.length === 0
-      ? [finding("pass", "No API key, token or private key patterns found in the public files.", null, null)]
-      : secretHits.map((h) => finding("fail", `${h.what} found in a public file.`, h.file, null)),
+    status: !anyFilesRead ? "fail" : secretHits.length === 0 ? "pass" : "fail",
+    evidence: !anyFilesRead
+      ? [finding("fail", "Not checked: no public agent files were read. Scan scope is the three public agent files (manifest, network, links), as the spec's secret rule reads.", null, null)]
+      : secretHits.length === 0
+        ? [finding("pass", "No API key, token or private key patterns found in the public agent files (manifest, network, links).", null, null)]
+        : secretHits.map((h) => finding("fail", `${h.what} found in a public file.`, h.file, null)),
   });
 
-  const httpUrls = [];
-  if (manifest?.url && !manifest.url.startsWith("https://")) httpUrls.push(manifest.url);
-  for (const n of networks) {
-    if (n.url && !n.url.startsWith("https://")) httpUrls.push(n.url);
+  const insecureUrls = [];
+  for (const [label, entry] of [["agent-manifest.json", manifest], ...networks.map((n) => [n.url, n])]) {
+    if (!entry) continue;
+    const requested = entry.url ?? "";
+    const final = entry.finalUrl ?? requested;
+    if (!requested.startsWith("https://")) {
+      insecureUrls.push({ url: requested, note: "requested over plain HTTP" });
+    } else if (!final.startsWith("https://")) {
+      insecureUrls.push({ url: requested, note: `redirects to plain HTTP (${final})` });
+    }
   }
   checks.push({
     id: "https_ok", name: "HTTPS only", weight: 5,
-    status: httpUrls.length === 0 ? "pass" : "fail",
-    evidence: httpUrls.length === 0
-      ? [finding("pass", "Manifest and network files are served over HTTPS.", null, null)]
-      : httpUrls.map((u) => finding("fail", `${u} is not HTTPS.`, u, null)),
+    status: !manifest ? "fail" : insecureUrls.length === 0 ? "pass" : "fail",
+    evidence: !manifest
+      ? [finding("fail", "Not checked: no manifest was read.", null, null)]
+      : insecureUrls.length === 0
+        ? [finding("pass", "Manifest and network files are served over HTTPS, redirects included.", null, null)]
+        : insecureUrls.map((h) => finding("fail", `${h.url} ${h.note}.`, h.url, null)),
   });
 
-  let effectsNote = "No actions declared, or every declared action marks an effect.";
-  let effectsStatus = "pass";
+  let effectsNote = "Not checked: no manifest was read.";
+  let effectsStatus = "fail";
   if (manifest && shapeOk) {
+    effectsNote = "No actions declared, or every declared action marks an effect.";
+    effectsStatus = "pass";
     try {
       const m = JSON.parse(manifest.text);
       const declared = [];
@@ -378,9 +436,11 @@ function checksFor(files) {
     evidence: [finding(effectsStatus, effectsNote, "agent-manifest.json", "actions")],
   });
 
-  let consentStatus = "pass";
-  let consentNote = "No partner tools, or consent labels are declared for the partners it calls.";
+  let consentStatus = "fail";
+  let consentNote = "Not checked: no network files were read.";
   if (networks.some((n) => n.ok)) {
+    consentStatus = "pass";
+    consentNote = "No partner tools, or consent labels are declared for the partners it calls.";
     for (const n of networks) {
       const refs = networkEntryRefs(n.data ?? {});
       const partners = refs.filter((r) => /^https?:\/\//.test(r) && !/mcp/.test(r));
@@ -454,7 +514,7 @@ async function runTrustCheck(input) {
   if (candidates.length === 0) {
     return {
       report_id: newReportId(), url, checked_at: new Date().toISOString(),
-      score: 0, verdict: "avoid",
+      took_ms: 0, score: 0, verdict: "avoid",
       note: "That address is not a valid http(s) URL.",
       checks: [],
     };
@@ -463,8 +523,8 @@ async function runTrustCheck(input) {
   for (const base of candidates) {
     const manifestUrl = new URL("agent-manifest.json", base).href;
     try {
-      const { res, text } = await fetchText(manifestUrl);
-      files.manifest = { url: manifestUrl, cors: corsOf(res), status: res.status, text };
+      const { res, text, finalUrl } = await fetchText(manifestUrl);
+      files.manifest = { url: manifestUrl, finalUrl, cors: corsOf(res), status: res.status, text };
       break;
     } catch {
       // try the next candidate base
@@ -480,12 +540,12 @@ async function runTrustCheck(input) {
     for (const net of m?.networks ?? []) {
       const netUrl = new URL(net.hocon, base).href;
       try {
-        const { res, text } = await fetchText(netUrl);
+        const { res, text, finalUrl } = await fetchText(netUrl);
         let data = null;
         try { data = JSON.parse(text); } catch { data = null; }
-        files.networks.push({ url: netUrl, ok: res.status === 200, cors: corsOf(res), text, data });
+        files.networks.push({ url: netUrl, finalUrl, ok: res.status === 200, cors: corsOf(res), text, data });
       } catch (e) {
-        files.networks.push({ url: netUrl, ok: false, error: String(e) });
+        files.networks.push({ url: netUrl, finalUrl: netUrl, ok: false, error: String(e) });
       }
     }
     try {
@@ -562,46 +622,51 @@ function statusMark(status) {
 
 function renderReport(report, target) {
   const verdictClass = report.verdict;
+  const fails = report.checks.filter((c) => c.status === "fail");
+  const warns = report.checks.filter((c) => c.status === "warn");
+  const counts = `${fails.length} failed · ${warns.length} warning`;
   const localReviews = loadReviews().filter((r) => r.url === report.url);
   const reviewsHtml = localReviews.length
-    ? `<section class="capability"><h3>你给它的评价</h3>${localReviews
-        .map((r) => `<p>${"★".repeat(r.rating)} (${r.rating}/5) — 用它做：${r.use || "未填写"}${r.comment ? `<br>${r.comment}` : ""}</p>`)
+    ? `<section class="capability"><h3>Your reviews</h3>${localReviews
+        .map((r) => `<p><strong>${escapeHtml(r.overall)}/5 overall</strong> — used it for: ${escapeHtml(r.use || "not stated")}${r.ratings ? ` · delivered ${escapeHtml(r.ratings.delivered)}/5 · usable ${escapeHtml(r.ratings.usable)}/5 · transparent ${escapeHtml(r.ratings.transparent)}/5 · asked-first ${escapeHtml(r.ratings.safe)}/5` : ""}${r.comment ? `<br>${escapeHtml(r.comment)}` : ""}</p>`)
         .join("")}</section>`
     : "";
   const cap = report.capability ?? {};
   const capSection = cap.description
     ? `
     <section class="capability">
-      <h3>它是干什么的（站点自述）</h3>
-      <p>${cap.description}</p>
-      ${cap.tags.length ? `<p class="hint">标签：${cap.tags.join("、")}</p>` : ""}
-      ${cap.agents.length ? `<p class="hint">它自称拥有的 AI 代理：${cap.agents.map((a) => `${a.name}（${a.description}）`).join("；")}</p>` : ""}
-      ${cap.actions.length ? `<p class="hint">它自称能执行的操作：${cap.actions.join("、")}</p>` : ""}
-      ${cap.sample_queries.length ? `<p class="hint">它举例能回答的问题：${cap.sample_queries.slice(0, 3).join("；")}</p>` : ""}
-      ${cap.cannot.length ? `<p class="hint">它自己说不能做的：${cap.cannot.join("；")}</p>` : ""}
-      <p class="hint">⚠️ 以上是站点自己的声明，未经核实——判断「合不合适」时请对照它的实际表现。</p>
+      <h3>What it is (self-declared)</h3>
+      <p>${escapeHtml((cap.description ?? "").slice(0, 200))}</p>
+      ${cap.tags.length ? `<p class="hint">Tags: ${escapeHtml(cap.tags.join(", "))}</p>` : ""}
+      ${cap.agents.length ? `<p class="hint">Agents it declares: ${escapeHtml(cap.agents.map((a) => `${a.name} (${(a.description ?? "").slice(0, 100)})`).join("; "))}</p>` : ""}
+      ${cap.actions.length ? `<p class="hint">Actions it declares: ${escapeHtml(cap.actions.join(", "))}</p>` : ""}
+      ${cap.sample_queries.length ? `<p class="hint">Sample questions it lists: ${escapeHtml(cap.sample_queries.slice(0, 3).join("; "))}</p>` : ""}
+      ${cap.cannot.length ? `<p class="hint">It says it cannot: ${escapeHtml(cap.cannot.slice(0, 3).join("; "))}</p>` : ""}
+      <p class="hint">These are the site's own declarations, not verified claims — judge fit against its actual behavior.</p>
     </section>`
-    : `<p class="hint">没有读到它的身份文件，无法展示它自称的能力。</p>`;
+    : `<p class="hint">Its identity file could not be read, so no self-declared capabilities are shown.</p>`;
   const checksRows = report.checks
     .map((c) => {
       const plain = PLAIN_MEANING[c.id]?.[c.status] ?? "";
-      return `<tr class="${c.status}"><td>${statusMark(c.status)}</td><td><strong>${PLAIN_NAMES[c.id] ?? c.name}</strong><br><small class="tech">${c.name}</small></td><td>${plain}<br><small class="tech">${c.evidence.map((e) => `${e.note}${e.file ? ` <code>${e.file}</code>` : ""}`).join(" ")}</small></td></tr>`;
+      return `<tr class="${c.status}"><td>${statusMark(c.status)} <span class="mark-label">${c.status}</span></td><td><strong>${PLAIN_NAMES[c.id] ?? c.name}</strong><br><small class="tech">${c.name}</small></td><td>${plain}<br><small class="tech">${c.evidence.map((e) => `${escapeHtml(e.note)}${e.file ? ` <code>${escapeHtml(e.file)}</code>` : ""}`).join(" ")}</small></td></tr>`;
     })
     .join("");
   target.innerHTML = `
     <div class="report ${verdictClass}">
       <div class="report-head">
-        <span class="verdict verdict-${verdictClass}">${report.verdict}</span>
-        <span class="score">${report.score}/100</span>
-        <span class="report-url">${report.url}</span>
+        <span class="verdict verdict-${verdictClass}">${escapeHtml(report.verdict)}</span>
+        <span class="score">${escapeHtml(report.score)}/100</span>
+        <span class="counts">${counts}</span>
+        <span class="report-url">${escapeHtml(report.url)}</span>
       </div>
-      <p class="report-note">${report.note ?? ""}</p>
-      ${reviewsHtml}
-      ${capSection}
+      <p class="report-note">${escapeHtml(report.note ?? "")}</p>
+      <p class="report-note">Scoring: 11 weighted checks — a fail scores 0, a warning half credit, a pass full credit.</p>
       <table class="checks">
-        <thead><tr><th></th><th>检查项</th><th>对你意味着什么</th></tr></thead>
+        <thead><tr><th></th><th>Check</th><th>What it means for you</th></tr></thead>
         <tbody>${checksRows}</tbody>
       </table>
+      ${reviewsHtml}
+      ${capSection}
     </div>`;
 }
 
@@ -616,6 +681,8 @@ function renderCatalogue() {
     button.textContent = site.name;
     button.title = site.note;
     button.addEventListener("click", async () => {
+      const input = document.querySelector("#site-url");
+      if (input) input.value = site.url;
       await runCheckUi(site.url);
     });
     const note = document.createElement("span");
@@ -634,7 +701,8 @@ async function runCheckUi(url) {
   try {
     const report = await App.page.runTrustCheck(url);
     renderReport(report, target);
-    if (status) status.textContent = `Checked in ${Math.round(report.took_ms / 1000)}s. Saved as ${report.report_id}.`;
+    const seconds = typeof report.took_ms === "number" ? `${Math.round(report.took_ms / 1000)}s` : "—";
+    if (status) status.textContent = `Checked in ${seconds}. Saved as ${report.report_id}.`;
     const reviewUrl = document.querySelector("#review-url");
     if (reviewUrl) reviewUrl.value = report.url;
   } catch (error) {
@@ -647,8 +715,8 @@ async function runCheckUi(url) {
 function renderCuratedReviews(reviews) {
   const target = document.querySelector("#curated-reviews");
   if (!target || !reviews.length) return;
-  target.innerHTML = `<h3>社区评价（人工审核后上架）</h3>${reviews
-    .map((r) => `<p><strong>${r.url}</strong> — ${"★".repeat(r.rating)} (${r.rating}/5)，用它做：${r.use || "未填写"}${r.comment ? `<br>${r.comment}` : ""}</p>`)
+  target.innerHTML = `<h3>Community reviews (curated)</h3>${reviews
+    .map((r) => `<p><strong>${escapeHtml(r.url)}</strong> — ${escapeHtml(r.overall)}/5 overall, used it for: ${escapeHtml(r.use || "not stated")}${r.ratings ? ` · delivered ${escapeHtml(r.ratings.delivered)}/5 · usable ${escapeHtml(r.ratings.usable)}/5 · transparent ${escapeHtml(r.ratings.transparent)}/5 · asked-first ${escapeHtml(r.ratings.safe)}/5` : ""}${r.comment ? `<br>${escapeHtml(r.comment)}` : ""}</p>`)
     .join("")}`;
 }
 
@@ -664,9 +732,37 @@ async function loadCuratedReviews() {
   }
 }
 
+function wireChips() {
+  for (const chip of document.querySelectorAll(".chip")) {
+    chip.addEventListener("click", () => {
+      const input = document.querySelector("#ns-input");
+      if (input) {
+        input.value = chip.dataset.q ?? "";
+        input.focus();
+      }
+    });
+  }
+}
+
+function wireTabs() {
+  const tabs = document.querySelectorAll(".tab");
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => {
+      for (const other of document.querySelectorAll(".tab")) {
+        other.classList.toggle("active", other === tab);
+      }
+      for (const panel of document.querySelectorAll(".tab-panel")) {
+        panel.classList.toggle("hidden", panel.id !== `tab-${tab.dataset.tab}`);
+      }
+    });
+  }
+}
+
 if (typeof window !== "undefined" && typeof document !== "undefined") {
   renderCatalogue();
   loadCuratedReviews();
+  wireTabs();
+  wireChips();
   const form = document.querySelector("#check-form");
   if (form) {
     form.addEventListener("submit", (event) => {
@@ -682,12 +778,18 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       const status = document.querySelector("#review-status");
       const result = submitReview({
         url: document.querySelector("#review-url")?.value ?? "",
-        rating: document.querySelector("#review-rating")?.value ?? "3",
+        ratings: {
+          delivered: document.querySelector("#dim-delivered")?.value,
+          usable: document.querySelector("#dim-usable")?.value,
+          transparent: document.querySelector("#dim-transparent")?.value,
+          safe: document.querySelector("#dim-safe")?.value,
+        },
+        overall: document.querySelector("#dim-overall")?.value ?? "3",
         use: document.querySelector("#review-use")?.value ?? "",
         comment: document.querySelector("#review-comment")?.value ?? "",
       });
       if (result.ok) {
-        if (status) status.textContent = "已保存到本页，并打开了 GitHub 提交页——发布 issue 后人工审核会上架。";
+        if (status) status.textContent = "Saved in this browser, and a pre-filled GitHub issue opened for public submission. Curated reviews land in reviews.json.";
         reviewForm.reset();
       } else if (status) {
         status.textContent = result.reason;

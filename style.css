@@ -106,13 +106,67 @@ h2 { margin: 0 0 8px; font-size: 1.15rem; }
   font-size: .85rem;
 }
 
-.verdict-hireable { background: #dcfce7; color: #15803d; }
-.verdict-review { background: #fef9c3; color: #a16207; }
+.verdict-hireable { background: #dcfce7; color: #166534; }
+.verdict-review { background: #fef9c3; color: #854d0e; }
 .verdict-avoid { background: #fee2e2; color: #b91c1c; }
 
 .score { font-weight: 700; font-size: 1.2rem; }
+.counts { color: var(--muted); font-size: .9rem; }
 .report-url { color: var(--muted); word-break: break-all; }
 .report-note { color: var(--muted); font-size: .9rem; }
+
+.sample { border: 1px dashed var(--line); border-radius: 10px; padding: 12px; margin-top: 14px; }
+
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 18px 0 0; }
+
+.tab {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tab.active {
+  background: var(--ns-primary);
+  border-color: var(--ns-primary);
+  color: #fff;
+}
+
+.hidden { display: none; }
+
+.mark-label {
+  display: inline-block;
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+
+.checks th:first-child, .checks td:first-child { width: 7em; white-space: nowrap; }
+
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+
+.chip {
+  padding: 6px 12px;
+  border: 1px solid var(--ns-primary);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ns-primary);
+  font: inherit;
+  font-size: .9rem;
+  cursor: pointer;
+}
+
+.suite { list-style: none; padding: 0; display: grid; gap: 8px; }
+
+.suite li { line-height: 1.5; }
+
+.suite a { color: var(--ns-primary); font-weight: 600; text-decoration: none; }
+
+.suite a:hover { text-decoration: underline; }
 
 .checks, .method {
   width: 100%;
@@ -127,8 +181,8 @@ h2 { margin: 0 0 8px; font-size: 1.15rem; }
   vertical-align: top;
 }
 
-.checks tr.pass td:nth-child(2) { color: #15803d; }
-.checks tr.warn td:nth-child(2) { color: #a16207; }
+.checks tr.pass td:nth-child(2) { color: #166534; }
+.checks tr.warn td:nth-child(2) { color: #854d0e; }
 .checks tr.fail td:nth-child(2) { color: #b91c1c; }
 
 .checks code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: .8rem; }
