@@ -1,18 +1,28 @@
-# Hireable Agents
+# Hireable Agents — Trust & Readiness Checker for Agentic Websites
 
 Evidence-cited trust checks for the open agentic web. Paste any agentic website's
 address and get a hireability scorecard: a score out of 100, a verdict
-(`hireable` / `review` / `avoid`), and the file and field behind every finding.
+(`hireable` / `review` / `avoid`), and the exact file and field behind every finding.
 
-Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/).
-MIT licensed.
+**Live:** https://summersalt827.github.io/hireable-agents/ · Built for the
+[Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/) · MIT licensed
+
+## Why this exists
+
+AI agents increasingly call other agents and agentic websites — MCP servers, A2A
+endpoints, published agent manifests. Before you let your agent call a site, or
+before you publish yours for other agents to call, you need **evidence, not
+vibes**. Hireable Agents runs 11 evidence-cited checks entirely in the visitor's
+browser and shows the file and field behind every pass or fail.
 
 ## Who it's for
 
-- **Before you connect**: you are building or running an agent that may call
-  another agentic site, and you want evidence before you let it.
-- **Before you publish**: you run an agentic site and want to see what a
-  visitor's checker sees, and what to fix before you share it.
+- **Agent builders & operators** — before you connect your agent to another
+  agentic site, get evidence about whether it can be read, called and trusted.
+- **Agentic site publishers** — see exactly what a visitor's checker sees, and
+  what to fix before you share your site with other agents.
+- **AI marketplaces & hiring platforms** — a free screening aid for evaluating
+  agent listings before a deeper review.
 
 The checker is the free entry point. A scorecard is a screening aid, not a
 conformance verdict — the human decides.
@@ -36,16 +46,35 @@ conformance verdict — the human decides.
 A scorecard is a screening aid, **not** a conformance verdict — passing the
 Open Agentic Web spec checks is not the same as being trustworthy. The human decides.
 
+## Why trust the checks
+
+| Approach | Verdict | Evidence cited |
+| --- | --- | --- |
+| **Hireable Agents** | Instant, free, in-browser | File + field per finding, `checker_version` in every report |
+| Conformance suites | Spec compliance | Pass/fail per spec rule |
+| Manual review | Deep, contextual | Human notes, slow and costly |
+| LLM-as-judge | Quick | Hard to cite, varies per run |
+
+Every report carries a `checker_version`, so results are reproducible and
+checkable — a finding can always be traced back to the exact public file and
+field that produced it.
+
 ## How it works
 
 Everything runs in the visitor's browser. The checker fetches the site's public
 files (`agent-manifest.json`, the network files it declares, `links.json`),
-runs the checks above and renders evidence-cited findings. No server, no tracking,
-no keys needed for the checker itself.
+runs the checks above and renders evidence-cited findings. No server, no
+tracking, no keys needed for the checker itself.
 
 The chat assistant (the agent network in `hireable_trust.hocon`) uses the same
 checks as three read-only site actions: `check_agent_site`, `explain_report` and
 `get_hireability_state`.
+
+## Roadmap
+
+Extend coverage from `agent-manifest.json` to the wider agent accessibility
+surface: MCP servers, `/.well-known/ucp`, `llms.txt`, A2A cards and payment
+endpoints — "can your site be discovered, read and used by an agent?"
 
 ## Development
 
