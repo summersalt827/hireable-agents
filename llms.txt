@@ -1,0 +1,7 @@
+# Hireable Agents
+
+> Trust checks for agentic websites. Paste any agentic site's address and get an evidence-cited scorecard, a verdict, and the file and field behind every finding.
+
+- [Hireable Agents](https://summersalt827.github.io/hireable-agents/): Trust checks for agentic websites — evidence-cited scorecard and verdict.
+- [Open Agentic Web MVP spec](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md): The agentic website spec this scorecard screens against.
+- [Source on GitHub](https://github.com/summersalt827/hireable-agents): Open-source checker, 12 weighted checks.

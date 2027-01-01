@@ -12,15 +12,44 @@
     <script type="module" src="site.js"></script>
   </head>
   <body>
-    <header class="hero">
-      <h1>Hireable Agents</h1>
-      <p class="tagline">Evidence-cited trust checks for the open agentic web.<br>
-      Paste any agentic site's address: you get a scorecard, a verdict, and the file and field behind every finding. <strong>Your agent hires — you decide.</strong></p>
+    <header class="topbar">
+      <a class="brand" href="#top">
+        <span class="logo-mark" aria-hidden="true">H</span>
+        <span class="brand-name">Hireable Agents</span>
+      </a>
+      <span class="badge">Preview v0.1</span>
+      <nav class="topnav" aria-label="Site">
+        <a href="#join">Join</a>
+        <a href="https://github.com/summersalt827/hireable-agents">GitHub</a>
+      </nav>
     </header>
 
+    <section class="hero" id="top">
+      <p class="hero-badge">Preview v0.1 · seed demo</p>
+      <h1>Hireable Agents</h1>
+      <p class="mission">Evidence-cited trust checks for the open agentic web. Paste any agentic site's address and you get a scorecard, a verdict, and the file and field behind every finding.</p>
+      <p class="question"><span class="qmark">“</span>Should your agent connect to this site?<span class="qmark">”</span></p>
+      <p class="answer">Your agent hires — you decide.</p>
+      <div class="hero-ctas">
+        <a class="btn primary" href="#checker">Check a site ↓</a>
+        <a class="btn ghost" href="#sections">Read the method</a>
+        <a class="btn link" href="https://github.com/summersalt827/hireable-agents">GitHub →</a>
+      </div>
+    </section>
+
     <main>
-      <section class="card checker" aria-labelledby="checker-heading">
-        <h2 id="checker-heading">Check a site</h2>
+      <section class="signature" id="checker" aria-labelledby="checker-heading">
+        <div class="section-head">
+          <p class="kicker">Signature run</p>
+          <h2 id="checker-heading">Check a site</h2>
+          <p class="sub">Paste any agentic site's address: you get a scorecard, a verdict, and the file and field behind every finding.</p>
+          <ul class="tags">
+            <li>live checker</li>
+            <li>12 weighted checks</li>
+            <li>runs in your browser</li>
+            <li>no server</li>
+          </ul>
+        </div>
         <form id="check-form" class="check-form">
           <label class="sr-only" for="site-url">Site URL</label>
           <input id="site-url" type="url" required placeholder="https://an-agentic-site.example/" autocomplete="off">
@@ -29,97 +58,142 @@
         <p id="check-status" role="status" class="status"></p>
         <div id="report"></div>
         <div id="sample" class="sample">
-          <p class="hint">Sample output (a real run against Shutdown Clerk):</p>
+          <p class="hint">Sample output — a real run against Shutdown Clerk:</p>
           <div class="report-head">
             <span class="verdict verdict-hireable">hireable</span>
             <span class="score">98/100</span>
             <span class="counts">0 failed · 1 warning</span>
             <span class="report-url">shutdown-clerk.pages.dev</span>
           </div>
+          <p class="report-note">A screening scorecard, not a conformance verdict. The human decides.</p>
           <table class="checks">
+            <thead>
+              <tr><th></th><th>Check</th><th>What it means for you</th></tr>
+            </thead>
             <tbody>
-              <tr class="pass"><td>✓ <span class="mark-label">pass</span></td><td><strong>It really runs agents</strong></td><td>It really runs AI agents, not just a plain webpage. <small class="tech">network.tools</small></td></tr>
-              <tr class="pass"><td>✓ <span class="mark-label">pass</span></td><td><strong>No keys leaked in public files</strong></td><td>No leaked keys or passwords in its public files. <small class="tech">agent-manifest.json</small></td></tr>
-              <tr class="warn"><td>⚠ <span class="mark-label">warn</span></td><td><strong>It asks before important actions</strong></td><td>Some actions do not declare whether they change things — they may run without your knowledge. <small class="tech">actions.effects</small></td></tr>
+              <tr class="pass">
+                <td>✓ <span class="mark-label">pass</span></td>
+                <td><strong>It really runs agents</strong></td>
+                <td>It really runs AI agents, not just a plain webpage. <small class="tech">evidence: <code>network.tools</code></small></td>
+              </tr>
+              <tr class="pass">
+                <td>✓ <span class="mark-label">pass</span></td>
+                <td><strong>No keys leaked in public files</strong></td>
+                <td>No leaked keys or passwords in its public files. <small class="tech">evidence: <code>agent-manifest.json</code></small></td>
+              </tr>
+              <tr class="warn">
+                <td>⚠ <span class="mark-label">warn</span></td>
+                <td><strong>It asks before important actions</strong></td>
+                <td>Some actions do not declare whether they change things — they may run without your knowledge. <small class="tech">evidence: <code>actions.effects</code></small></td>
+              </tr>
             </tbody>
           </table>
+          <p class="report-note">Scoring: 12 weighted checks — a fail scores 0, a warning half credit, a pass full credit.</p>
+        </div>
+
+        <div class="why">
+          <h3 class="why-title">Why we designed it this way</h3>
+          <div class="why-cards">
+            <article class="why-card">
+              <span class="why-num">01</span>
+              <h4>Evidence to the file and field</h4>
+              <p>Every finding cites the exact public file — and the field inside it — the claim came from. You never take a score on faith: you can open the file and check it yourself.</p>
+            </article>
+            <article class="why-card">
+              <span class="why-num">02</span>
+              <h4>Runs entirely in your browser</h4>
+              <p>No server, no tracking, nothing leaves your device. The checker is a static page that fetches the site's public files directly — the same way your agent would.</p>
+            </article>
+            <article class="why-card">
+              <span class="why-num">03</span>
+              <h4>Hireability, not scam-detection</h4>
+              <p>The scorecard asks one question: is this site built for your agent to connect safely? It is a screening aid, not a trust verdict — the human decides.</p>
+            </article>
+          </div>
         </div>
       </section>
 
-      <nav class="tabs" aria-label="Sections">
-        <button type="button" class="tab active" data-tab="try">Try real sites</button>
-        <button type="button" class="tab" data-tab="reviews">My notes</button>
-        <button type="button" class="tab" data-tab="method">What it checks</button>
-        <button type="button" class="tab" data-tab="builder">About the builder</button>
-      </nav>
+      <section class="catalogue-section" id="sections">
+        <div class="section-head">
+          <p class="kicker">Real sites</p>
+          <h2>Try it on real agentic sites</h2>
+          <p class="sub">Public sites from the <a href="https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md">official Open Agentic Web directory</a>. Click one to run a live check — the list is a snapshot and may lag the directory.</p>
+        </div>
+        <nav class="tabs" aria-label="Sections">
+          <button type="button" class="tab active" data-tab="try">Try real sites</button>
+          <button type="button" class="tab" data-tab="reviews">My notes</button>
+          <button type="button" class="tab" data-tab="method">What it checks</button>
+          <button type="button" class="tab" data-tab="builder">About the builder</button>
+        </nav>
 
-      <section id="tab-try" class="card tab-panel" aria-labelledby="catalogue-heading">
-        <h2 id="catalogue-heading">Try it on real agentic sites</h2>
-        <p class="hint">Public sites from the <a href="https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md">official Open Agentic Web directory</a>. Click one to run a live check — the list is a snapshot and may lag the directory.</p>
-        <ul id="catalogue" class="catalogue"></ul>
-      </section>
+        <section id="tab-try" class="card tab-panel" aria-labelledby="catalogue-heading">
+          <h2 id="catalogue-heading" class="panel-title">The catalogue</h2>
+          <ul id="catalogue" class="catalogue"></ul>
+        </section>
 
-      <section id="tab-reviews" class="card tab-panel hidden" aria-labelledby="review-heading">
-        <h2 id="review-heading">My notes on this site</h2>
-        <p class="hint">Private notes, saved in this browser only — nothing leaves your device.</p>
-        <form id="review-form" class="review-form">
-          <label for="review-url">Site URL</label>
-          <input id="review-url" type="url" required placeholder="https://an-agentic-site.example/">
-          <fieldset class="ratings">
-            <legend>Rate it (1 = poor, 5 = excellent)</legend>
-            <div class="rating-row"><label for="dim-delivered">Did it do what it declared?</label><select id="dim-delivered"><option value="5">5</option><option value="4">4</option><option value="3" selected>3</option><option value="2">2</option><option value="1">1</option></select></div>
-            <div class="rating-row"><label for="dim-usable">Easy to connect and use?</label><select id="dim-usable"><option value="5">5</option><option value="4">4</option><option value="3" selected>3</option><option value="2">2</option><option value="1">1</option></select></div>
-            <div class="rating-row"><label for="dim-transparent">Clear about what it does and can't do?</label><select id="dim-transparent"><option value="5">5</option><option value="4">4</option><option value="3" selected>3</option><option value="2">2</option><option value="1">1</option></select></div>
-            <div class="rating-row"><label for="dim-safe">Asked before it acted?</label><select id="dim-safe"><option value="5">5</option><option value="4">4</option><option value="3" selected>3</option><option value="2">2</option><option value="1">1</option></select></div>
-            <div class="rating-row overall"><label for="dim-overall">Overall</label><select id="dim-overall"><option value="5">5</option><option value="4">4</option><option value="3" selected>3</option><option value="2">2</option><option value="1">1</option></select></div>
-          </fieldset>
-          <label for="review-use">What did you use it for?</label>
-          <input id="review-use" type="text" maxlength="80" placeholder="e.g. had my agent look up repository risks">
-          <label for="review-comment">Comment</label>
-          <textarea id="review-comment" rows="3" maxlength="500" placeholder="Did it work? Where did it break? Did it deliver what it declared?"></textarea>
-          <button type="submit" id="review-button">Save note</button>
-        </form>
-        <p id="review-status" role="status" class="status"></p>
-        <div id="saved-notes"></div>
-      </section>
+        <section id="tab-reviews" class="card tab-panel hidden" aria-labelledby="review-heading">
+          <h2 id="review-heading" class="panel-title">My notes on this site</h2>
+          <p class="hint">Private notes, saved in this browser only — nothing leaves your device.</p>
+          <form id="review-form" class="review-form">
+            <label for="review-url">Site URL</label>
+            <input id="review-url" type="url" required placeholder="https://an-agentic-site.example/">
+            <fieldset class="ratings">
+              <legend>Rate it (1 = poor, 5 = excellent)</legend>
+              <div class="rating-row"><label for="dim-delivered">Did it do what it declared?</label><select id="dim-delivered"><option value="5">5</option><option value="4">4</option><option value="3" selected>3</option><option value="2">2</option><option value="1">1</option></select></div>
+              <div class="rating-row"><label for="dim-usable">Easy to connect and use?</label><select id="dim-usable"><option value="5">5</option><option value="4">4</option><option value="3" selected>3</option><option value="2">2</option><option value="1">1</option></select></div>
+              <div class="rating-row"><label for="dim-transparent">Clear about what it does and can't do?</label><select id="dim-transparent"><option value="5">5</option><option value="4">4</option><option value="3" selected>3</option><option value="2">2</option><option value="1">1</option></select></div>
+              <div class="rating-row"><label for="dim-safe">Asked before it acted?</label><select id="dim-safe"><option value="5">5</option><option value="4">4</option><option value="3" selected>3</option><option value="2">2</option><option value="1">1</option></select></div>
+              <div class="rating-row overall"><label for="dim-overall">Overall</label><select id="dim-overall"><option value="5">5</option><option value="4">4</option><option value="3" selected>3</option><option value="2">2</option><option value="1">1</option></select></div>
+            </fieldset>
+            <label for="review-use">What did you use it for?</label>
+            <input id="review-use" type="text" maxlength="80" placeholder="e.g. had my agent look up repository risks">
+            <label for="review-comment">Comment</label>
+            <textarea id="review-comment" rows="3" maxlength="500" placeholder="Did it work? Where did it break? Did it deliver what it declared?"></textarea>
+            <button type="submit" id="review-button">Save note</button>
+          </form>
+          <p id="review-status" role="status" class="status"></p>
+          <div id="saved-notes"></div>
+        </section>
 
-      <section id="tab-method" class="card tab-panel hidden" aria-labelledby="method-heading">
-        <h2 id="method-heading">What the scorecard checks</h2>
-        <table class="method">
-          <thead>
-            <tr><th>Check</th><th>Why it matters for hiring</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>It speaks the agent protocol</td><td>An agent site publishes agent-manifest.json at its base.</td></tr>
-            <tr><td>Other AIs can read its files</td><td>Interop needs CORS on its public files.</td></tr>
-            <tr><td>It publishes a complete identity</td><td>name, front_man and hocon are present and complete.</td></tr>
-            <tr><td>Its agent definition loads</td><td>The network file actually answers.</td></tr>
-            <tr><td>It really runs agents</td><td>The network defines at least one agent.</td></tr>
-            <tr><td>Its AI can act, not just chat</td><td>Grounded capabilities: actions on real data or functions.</td></tr>
-            <tr><td>It states who it deals with</td><td>A peer policy names who may call it and who it may call.</td></tr>
-            <tr><td>No keys leaked in public files</td><td>No API keys, tokens or private keys in public files.</td></tr>
-            <tr><td>Connections are encrypted</td><td>HTTPS everywhere in the chain.</td></tr>
-            <tr><td>It asks before important actions</td><td>Writes are declared, so visitors can be asked first.</td></tr>
-            <tr><td>It asks before calling other sites</td><td>Every partner call has a consent-card label.</td></tr>
-          </tbody>
-        </table>
-        <p class="hint">A scorecard is a screening aid, <strong>not</strong> a conformance verdict — passing the Open Agentic Web spec checks is not the same as being trustworthy. The human decides.</p>
-      </section>
+        <section id="tab-method" class="card tab-panel hidden" aria-labelledby="method-heading">
+          <h2 id="method-heading" class="panel-title">What the scorecard checks</h2>
+          <table class="method">
+            <thead>
+              <tr><th>Check</th><th>Why it matters for hiring</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>It speaks the agent protocol</td><td>An agent site publishes agent-manifest.json at its base.</td></tr>
+              <tr><td>Other AIs can read its files</td><td>Interop needs CORS on its public files.</td></tr>
+              <tr><td>It welcomes AI assistants</td><td>llms.txt tells AI assistants how to read and cite its content.</td></tr>
+              <tr><td>It publishes a complete identity</td><td>name, front_man and hocon are present and complete.</td></tr>
+              <tr><td>Its agent definition loads</td><td>The network file actually answers.</td></tr>
+              <tr><td>It really runs agents</td><td>The network defines at least one agent.</td></tr>
+              <tr><td>Its AI can act, not just chat</td><td>Grounded capabilities: actions on real data or functions.</td></tr>
+              <tr><td>It states who it deals with</td><td>A peer policy names who may call it and who it may call.</td></tr>
+              <tr><td>No keys leaked in public files</td><td>No API keys, tokens or private keys in public files.</td></tr>
+              <tr><td>Connections are encrypted</td><td>HTTPS everywhere in the chain.</td></tr>
+              <tr><td>It asks before important actions</td><td>Writes are declared, so visitors can be asked first.</td></tr>
+              <tr><td>It asks before calling other sites</td><td>Every partner call has a consent-card label.</td></tr>
+            </tbody>
+          </table>
+          <p class="hint">A scorecard is a screening aid, <strong>not</strong> a conformance verdict — passing the Open Agentic Web spec checks is not the same as being trustworthy. The human decides.</p>
+        </section>
 
-      <section id="tab-builder" class="card tab-panel hidden" aria-labelledby="builder-heading">
-        <h2 id="builder-heading">About the builder</h2>
-        <p>Hireable Agents is built by <strong>HE Yuxian</strong>, solo builder on the agent trust &amp; evaluation layer. The checker reuses the same evaluation methodology as the open-source suite below — 337-assertion test gates, three-role review matrices and evidence-first scorecards.</p>
-        <ul class="suite">
-          <li><a href="https://github.com/summersalt827/multi-agent-workflow">multi-agent-workflow</a> — WorkBuddy builds, Claude Code verifies, the human decides: two-agent workflow with a 337-assertion test gate.</li>
-          <li><a href="https://github.com/summersalt827/meridian-pay-kb">meridian-pay-kb</a> — Enterprise knowledge brain with sub-question RBAC, zero-leak retrieval, tamper-evident audit.</li>
-          <li><a href="https://github.com/summersalt827/sprite-trust-inspector">sprite-trust-inspector</a> — A personal agent on Fly.io Sprites that inspects other agents for trust: static scans + red-team probes + trust score report.</li>
-          <li><a href="https://github.com/summersalt827/awesome-agent-eval">awesome-agent-eval</a> — Curated evaluation resources for agent trust, adapted for the open agentic web.</li>
-          <li><a href="https://github.com/summersalt827/e2e-job-scraper">e2e-job-scraper</a> — Job scraping pipeline feeding a resume-matching and scoring workflow.</li>
-          <li><a href="https://github.com/summersalt827/review-pipeline">review-pipeline</a> — Course review sprint pipeline: question banks, retest queues, error notebooks.</li>
-          <li><a href="https://github.com/summersalt827/xhs-content-engine">xhs-content-engine</a> — One-command content factory: HTML→screenshot card pipeline for AI content.</li>
-          <li><a href="https://github.com/summersalt827/ai-news-weekly">ai-news-weekly</a> — AI news automation: mailbox → translation → aggregation → cards → publishing.</li>
-        </ul>
-        <p class="hint">This site itself is open source: <a href="https://github.com/summersalt827/hireable-agents">github.com/summersalt827/hireable-agents</a>.</p>
+        <section id="tab-builder" class="card tab-panel hidden" aria-labelledby="builder-heading">
+          <h2 id="builder-heading" class="panel-title">About the builder</h2>
+          <p>Hireable Agents is built by <strong>HE Yuxian</strong>, solo builder on the agent trust &amp; evaluation layer. The checker reuses the same evaluation methodology as the open-source suite below — 337-assertion test gates, three-role review matrices and evidence-first scorecards.</p>
+          <ul class="suite">
+            <li><a href="https://github.com/summersalt827/multi-agent-workflow">multi-agent-workflow</a> — WorkBuddy builds, Claude Code verifies, the human decides: two-agent workflow with a 337-assertion test gate.</li>
+            <li><a href="https://github.com/summersalt827/meridian-pay-kb">meridian-pay-kb</a> — Enterprise knowledge brain with sub-question RBAC, zero-leak retrieval, tamper-evident audit.</li>
+            <li><a href="https://github.com/summersalt827/sprite-trust-inspector">sprite-trust-inspector</a> — A personal agent on Fly.io Sprites that inspects other agents for trust: static scans + red-team probes + trust score report.</li>
+            <li><a href="https://github.com/summersalt827/awesome-agent-eval">awesome-agent-eval</a> — Curated evaluation resources for agent trust, adapted for the open agentic web.</li>
+            <li><a href="https://github.com/summersalt827/e2e-job-scraper">e2e-job-scraper</a> — Job scraping pipeline feeding a resume-matching and scoring workflow.</li>
+            <li><a href="https://github.com/summersalt827/review-pipeline">review-pipeline</a> — Course review sprint pipeline: question banks, retest queues, error notebooks.</li>
+            <li><a href="https://github.com/summersalt827/xhs-content-engine">xhs-content-engine</a> — One-command content factory: HTML→screenshot card pipeline for AI content.</li>
+            <li><a href="https://github.com/summersalt827/ai-news-weekly">ai-news-weekly</a> — AI news automation: mailbox → translation → aggregation → cards → publishing.</li>
+          </ul>
+          <p class="hint">This site itself is open source: <a href="https://github.com/summersalt827/hireable-agents">github.com/summersalt827/hireable-agents</a>.</p>
+        </section>
       </section>
 
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
@@ -140,6 +214,17 @@
           </div>
           <div data-ns-slot="settings"></div>
         </div>
+      </section>
+
+      <section class="cta" id="join" aria-labelledby="join-heading">
+        <p class="cta-kicker">Get early access</p>
+        <h2 id="join-heading">Join the seed group</h2>
+        <p>Early access to new checks, submit your site for a scorecard, and shape what we measure next. No signup needed to try the checker above.</p>
+        <div class="cta-buttons">
+          <a class="btn cta-primary" href="https://github.com/summersalt827/awesome-agent-eval/discussions/1">Join the discussion →</a>
+          <a class="btn cta-ghost" href="https://github.com/summersalt827/hireable-agents">View the source</a>
+        </div>
+        <p class="cta-note">The checker runs entirely in your browser. Nothing you type leaves your device.</p>
       </section>
     </main>
 

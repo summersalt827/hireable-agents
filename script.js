@@ -35,7 +35,7 @@ const CATALOGUE = [
 ];
 
 const STORAGE_KEY = "hireable_reports";
-const CHECKER_VERSION = "0.1.0";
+const CHECKER_VERSION = "0.1.1";
 const REVIEWS_KEY = "hireable_reviews";
 
 
@@ -162,6 +162,7 @@ function networkEntryRefs(network) {
 const PLAIN_NAMES = {
   manifest_read: "It speaks the agent protocol",
   cors_open: "Other AIs can read its files",
+  llms_open: "It welcomes AI assistants",
   manifest_shape: "It publishes a complete identity",
   network_read: "Its agent definition loads",
   network_shape: "It really runs agents",
@@ -183,6 +184,11 @@ const PLAIN_MEANING = {
     pass: "Other AI agents can read its public files, so they can work together.",
     warn: "",
     fail: "It blocks other AIs from reading its public files, so no other agent can connect to it.",
+  },
+  llms_open: {
+    pass: "It publishes llms.txt, so AI assistants know how to read and cite its content.",
+    warn: "Its llms.txt is missing or unreadable — AI assistants have no instruction file for this site.",
+    fail: "",
   },
   manifest_shape: {
     pass: "It publishes a complete identity: name, entry agent and configuration file.",
@@ -257,6 +263,20 @@ function checksFor(files) {
         : [finding("fail", "Not checked: no manifest was read.", null, null)]),
       ...netsCorsBlocked.map((n) => finding("fail", "The network file could not be read from another origin (CORS not allowed).", n.url, null)),
     ],
+  });
+
+  const llms = files.llms;
+  const llmsHasContent = Boolean(llms?.text && llms.text.trim().length > 0);
+  checks.push({
+    id: "llms_open", name: "llms.txt present and readable", weight: 5,
+    status: !manifest ? "fail" : llms?.corsBlocked ? "warn" : llmsHasContent ? "pass" : "warn",
+    evidence: !manifest
+      ? [finding("fail", "Not checked: no manifest was read.", null, null)]
+      : llms?.corsBlocked
+        ? [finding("warn", "llms.txt could not be read from another origin (CORS not allowed).", "llms.txt", null)]
+        : llmsHasContent
+          ? [finding("pass", `llms.txt answered (${llms.text.trim().split("\n").length} lines).`, "llms.txt", null)]
+          : [finding("warn", "No llms.txt found at the site base — AI assistants lack an instruction file for this site.", "llms.txt", null)],
   });
 
   let shapeOk = false;
@@ -513,7 +533,7 @@ async function runTrustCheck(input) {
       checks: [],
     };
   }
-  const files = { manifest: null, networks: [], links: null };
+  const files = { manifest: null, networks: [], links: null, llms: null };
   for (const base of candidates) {
     const manifestUrl = new URL("agent-manifest.json", base).href;
     try {
@@ -548,6 +568,12 @@ async function runTrustCheck(input) {
       files.links = { url: new URL("links.json", base).href, text: res.status === 200 ? text : null };
     } catch {
       files.links = null;
+    }
+    try {
+      const { res, text } = await fetchText(new URL("llms.txt", base).href);
+      files.llms = { url: new URL("llms.txt", base).href, finalUrl: res.url || null, status: res.status, text: res.status === 200 ? text : null };
+    } catch (e) {
+      files.llms = { url: new URL("llms.txt", base).href, finalUrl: null, status: null, text: null, corsBlocked: /Failed to fetch|TypeError/i.test(String(e)) };
     }
   }
   const checks = checksFor(files);
