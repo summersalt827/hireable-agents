@@ -35,7 +35,7 @@ const CATALOGUE = [
 ];
 
 const STORAGE_KEY = "hireable_reports";
-const CHECKER_VERSION = "0.1.1";
+const CHECKER_VERSION = "0.1.2";
 const REVIEWS_KEY = "hireable_reviews";
 
 
@@ -269,14 +269,12 @@ function checksFor(files) {
   const llmsHasContent = Boolean(llms?.text && llms.text.trim().length > 0);
   checks.push({
     id: "llms_open", name: "llms.txt present and readable", weight: 5,
-    status: !manifest ? "fail" : llms?.corsBlocked ? "warn" : llmsHasContent ? "pass" : "warn",
-    evidence: !manifest
-      ? [finding("fail", "Not checked: no manifest was read.", null, null)]
-      : llms?.corsBlocked
-        ? [finding("warn", "llms.txt could not be read from another origin (CORS not allowed).", "llms.txt", null)]
-        : llmsHasContent
-          ? [finding("pass", `llms.txt answered (${llms.text.trim().split("\n").length} lines).`, "llms.txt", null)]
-          : [finding("warn", "No llms.txt found at the site base — AI assistants lack an instruction file for this site.", "llms.txt", null)],
+    status: llms?.corsBlocked ? "warn" : llmsHasContent ? "pass" : "warn",
+    evidence: llms?.corsBlocked
+      ? [finding("warn", "llms.txt could not be read from another origin (CORS not allowed).", "llms.txt", null)]
+      : llmsHasContent
+        ? [finding("pass", `llms.txt answered (${llms.text.trim().split("\n").length} lines).`, "llms.txt", null)]
+        : [finding("warn", "No llms.txt found at the site base — AI assistants lack an instruction file for this site.", "llms.txt", null)],
   });
 
   let shapeOk = false;
@@ -569,11 +567,15 @@ async function runTrustCheck(input) {
     } catch {
       files.links = null;
     }
+  }
+  // llms.txt is checked independently: non-agentic sites still get an accessibility signal.
+  {
+    const llmsBase = files.manifest ? new URL("./", files.manifest.url).href : candidates[0];
     try {
-      const { res, text } = await fetchText(new URL("llms.txt", base).href);
-      files.llms = { url: new URL("llms.txt", base).href, finalUrl: res.url || null, status: res.status, text: res.status === 200 ? text : null };
+      const { res, text } = await fetchText(new URL("llms.txt", llmsBase).href);
+      files.llms = { url: new URL("llms.txt", llmsBase).href, finalUrl: res.url || null, status: res.status, text: res.status === 200 ? text : null };
     } catch (e) {
-      files.llms = { url: new URL("llms.txt", base).href, finalUrl: null, status: null, text: null, corsBlocked: /Failed to fetch|TypeError/i.test(String(e)) };
+      files.llms = { url: new URL("llms.txt", llmsBase).href, finalUrl: null, status: null, text: null, corsBlocked: /Failed to fetch|TypeError/i.test(String(e)) };
     }
   }
   const checks = checksFor(files);
