@@ -642,11 +642,49 @@ function statusMark(status) {
   return "✗";
 }
 
+function badgeEmbed(report) {
+  const q = encodeURIComponent(report.url);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="190" height="30"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#DB2777"/></linearGradient></defs><rect rx="15" width="190" height="30" fill="url(#g)"/><text x="95" y="20" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="bold" fill="#fff">HIREABLE · ${report.score}/100</text></svg>`;
+  const img = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  const snippet = `<a href="https://summersalt827.github.io/hireable-agents/?q=${q}" title="Checked by Hireable Agents"><img src="${img}" alt="HIREABLE ${report.score}/100" width="190" height="30"></a>`;
+  return `
+    <section class="capability badge-embed">
+      <h3>Show it off</h3>
+      <p>This site scores <strong>hireable</strong>. Paste this badge on your page — it links to a live re-check.</p>
+      <pre><code>${escapeHtml(snippet)}</code></pre>
+      <button type="button" class="btn badge-copy">Copy badge code</button>
+    </section>`;
+}
+
+function copyBadge(button) {
+  const code = button.parentElement.querySelector("code");
+  if (!code) return;
+  const text = code.textContent;
+  const done = () => {
+    button.textContent = "Copied ✓";
+    setTimeout(() => { button.textContent = "Copy badge code"; }, 2000);
+  };
+  const selectFallback = () => {
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    done();
+  };
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(selectFallback);
+  } else {
+    selectFallback();
+  }
+}
+
 function renderReport(report, target) {
   const verdictClass = report.verdict;
   const fails = report.checks.filter((c) => c.status === "fail");
   const warns = report.checks.filter((c) => c.status === "warn");
   const counts = `${fails.length} failed · ${warns.length} warning${warns.length === 1 ? "" : "s"}`;
+  const badgeHtml = verdictClass === "hireable" ? badgeEmbed(report) : "";
   const localReviews = loadReviews().filter((r) => r.url === report.url);
   const reviewsHtml = localReviews.length
     ? `<section class="capability"><h3>Your notes</h3>${localReviews
@@ -689,6 +727,7 @@ function renderReport(report, target) {
       </table>
       ${reviewsHtml}
       ${capSection}
+      ${badgeHtml}
       <section class="capability audit-cta">
         <h3>Want the human verdict?</h3>
         <p>The scorecard screens. A <strong>Trust Audit Report</strong> goes further — every finding re-checked by hand, evidence screenshots, and fixes ranked by priority. From <strong>$299</strong> (first 5 audits $99).</p>
@@ -782,6 +821,18 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
   loadSavedNotes();
   wireTabs();
   wireChips();
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest(".badge-copy");
+    if (btn) copyBadge(btn);
+  });
+  const q = new URLSearchParams(window.location.search).get("q");
+  if (q) {
+    const input = document.querySelector("#site-url");
+    if (input) {
+      input.value = q;
+      runCheckUi(q);
+    }
+  }
   const form = document.querySelector("#check-form");
   if (form) {
     form.addEventListener("submit", (event) => {
