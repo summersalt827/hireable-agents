@@ -682,13 +682,18 @@ function renderReport(report, target) {
         <span class="report-url">${escapeHtml(report.url)}</span>
       </div>
       <p class="report-note">${escapeHtml(report.note ?? "")}</p>
-      <p class="report-note">Scoring: 11 weighted checks — a fail scores 0, a warning half credit, a pass full credit.</p>
+      <p class="report-note">Scoring: 12 weighted checks — a fail scores 0, a warning half credit, a pass full credit.</p>
       <table class="checks">
         <thead><tr><th></th><th>Check</th><th>What it means for you</th></tr></thead>
         <tbody>${checksRows}</tbody>
       </table>
       ${reviewsHtml}
       ${capSection}
+      <section class="capability audit-cta">
+        <h3>Want the human verdict?</h3>
+        <p>The scorecard screens. A <strong>Trust Audit Report</strong> goes further — every finding re-checked by hand, evidence screenshots, and fixes ranked by priority. From <strong>$299</strong> (first 5 audits $99).</p>
+        <p class="hint"><a href="https://github.com/summersalt827/awesome-agent-eval/discussions/1" target="_blank" rel="noopener">Request an audit →</a></p>
+      </section>
     </div>`;
 }
 

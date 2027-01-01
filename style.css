@@ -195,6 +195,14 @@ h2 { margin: 0 0 8px; font-size: 1.15rem; }
   margin: 12px 0;
 }
 
+.audit-cta {
+  border-left: 3px solid var(--ns-accent);
+  background: rgba(219, 39, 119, 0.05);
+  padding: 12px;
+  border-radius: 0 6px 6px 0;
+}
+.audit-cta a { color: var(--ns-accent); font-weight: 600; }
+
 .capability h3 { margin: 0 0 4px; font-size: 1rem; }
 
 .catalogue { list-style: none; padding: 0; display: grid; gap: 6px; }
